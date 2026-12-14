@@ -31,27 +31,34 @@ export async function cancelRestAlert(): Promise<void> {
   registration?.active?.postMessage({ type: "rest-timer", action: "cancel" });
 }
 
-export async function finishRestAlert(): Promise<void> {
-  const canNotify = "Notification" in window && Notification.permission === "granted";
-  if (!canNotify) {
-    beep();
-    vibrate();
-    return;
+/** Who speaks when a countdown reaches zero. A visible page owns the alert and
+ * cancels the worker. A hidden page, or a page that only noticed the end after
+ * it had already passed, leaves the notification to the worker. */
+export function restFinishPlan(
+  visibility: string,
+  endedWhileHidden: boolean,
+): { alertFromPage: boolean; cancelWorker: boolean } {
+  if (endedWhileHidden || visibility !== "visible") {
+    return { alertFromPage: false, cancelWorker: false };
   }
+  return { alertFromPage: true, cancelWorker: true };
+}
+
+export async function finishRestAlert(): Promise<void> {
   vibrate();
+  beep();
+  if (!("Notification" in window) || window.Notification.permission !== "granted") return;
   try {
     const registration = await readyRegistration();
-    if (!registration) {
-      beep();
-      return;
-    }
+    if (!registration) return;
     await registration.showNotification("Rest finished", {
       body: "Time for the next set.",
       tag: "workout-rest",
+      renotify: false,
       vibrate: [200, 100, 200, 100, 200],
     } as NotificationOptions);
   } catch {
-    beep();
+    // The beep already played. A failed notification must not beep again.
   }
 }
 
