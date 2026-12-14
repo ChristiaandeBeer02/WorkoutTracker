@@ -4,6 +4,7 @@ import {
   cancelRestAlert,
   finishRestAlert,
   requestNotifyPermission,
+  restFinishPlan,
   scheduleRestAlert,
 } from "../restAlert";
 import { setRestStarter } from "../restBridge";
@@ -33,28 +34,38 @@ export function RestBar() {
     if (state.status !== "running" || state.endAt == null) return;
     const endAt = state.endAt;
     let timer = 0;
+    const finish = (endedWhileHidden: boolean) => {
+      const current = stateRef.current;
+      if (current.status !== "running" || current.endAt !== endAt || current.notified) return;
+      const plan = restFinishPlan(document.visibilityState, endedWhileHidden);
+      const ready: RestState = {
+        durationMs: current.durationMs,
+        endAt: null,
+        status: "idle",
+        notified: true,
+      };
+      stateRef.current = ready;
+      saveRestState(ready);
+      setState(ready);
+      if (plan.cancelWorker) void cancelRestAlert();
+      if (plan.alertFromPage) void finishRestAlert();
+    };
     const tick = () => {
       const left = endAt - Date.now();
       setNow(Date.now());
       if (left <= 0) {
-        const current = stateRef.current;
-        if (current.status !== "running") return;
-        const ready: RestState = {
-          durationMs: current.durationMs,
-          endAt: null,
-          status: "idle",
-          notified: false,
-        };
-        stateRef.current = ready;
-        saveRestState(ready);
-        setState(ready);
-        if (!current.notified) void finishRestAlert();
+        finish(false);
         return;
       }
       timer = window.setTimeout(tick, Math.min(250, left));
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible") tick();
+      if (document.visibilityState !== "visible") return;
+      if (endAt <= Date.now()) {
+        finish(true);
+        return;
+      }
+      tick();
     };
     tick();
     document.addEventListener("visibilitychange", onVisible);

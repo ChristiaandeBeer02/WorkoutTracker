@@ -59,7 +59,7 @@ Workflow: `.github/workflows/pages.yml`.
 - Workbox (`vite.config.ts`) precaches built assets (`maximumFileSizeToCacheInBytes` is 3 MB, because the catalogue JSON is large), uses `index.html` as the navigation fallback, and `importScripts` `public/rest-sw.js`.
 - Exercise photos use a separate CacheFirst cache `exercise-images` (60 entries, 30 days). A failed photo on the detail screen says **Photo unavailable offline.**
 
-`public/rest-sw.js` is the rest-timer half of the worker. The page posts `{ type: "rest-timer", action: "start" | "cancel", endAt }`. The worker waits until `endAt` and shows **Rest finished** / **Time for the next set.** A notification click focuses a window in scope, or opens the scope.
+`public/rest-sw.js` is the rest-timer half of the worker. The page posts `{ type: "rest-timer", action: "start" | "cancel", endAt }`. Start and cancel both drop any wait already armed; start then waits until `endAt`. At that time the worker calls `clients.matchAll` and shows **Rest finished** / **Time for the next set.** only when no window is visible. A visible page alerts on its own, so a countdown produces one alert. A notification click focuses a window in scope, or opens the scope. A locked phone may delay this background alert.
 
 ## App shell
 
@@ -99,10 +99,10 @@ Figure regions: `DB_MUSCLE_REGIONS` in `src/muscles.ts`. Abdominals also paint o
 `src/components/RestBar.tsx`, `src/restTimer.ts`, `src/restAlert.ts`.
 
 - Presets are 30 s, 60 s, 90 s, 2 min, 3 min. Default is 90 s. The control shows `m:ss`. The choice and the running end time are `workout-tracker-rest`.
-- **Start** is ignored if a countdown is already running. It asks for notification permission, arms the beep (so a later sound is allowed), stores `endAt = now + duration`, and posts that timestamp to the worker.
+- **Start** is ignored if a countdown is already running. It asks for notification permission, arms the beep (so a later sound is allowed), stores `endAt = now + duration`, and posts that timestamp to the worker. That start replaces any worker wait already armed, so a new countdown does not leave the previous alert pending.
 - While running, the picker is replaced by the countdown. **Reset** cancels the worker alert and returns to idle. The duration cannot be changed while running.
-- On reaching zero the bar returns to the picker (it does not stay on a “Done” label). If the page is open, `finishRestAlert` shows the notification when permission is granted, otherwise it vibrates and plays a short 880 Hz beep. The worker notification can also fire from `rest-sw.js`.
-- A reload mid-countdown restores `endAt` and reschedules the worker. An end time already in the past is reconciled to idle with no notification.
+- On reaching zero the bar returns to the picker (it does not stay on a “Done” label). Exactly one alert fires for that countdown. If the page is visible, the page owns it: `finishRestAlert` vibrates, plays a short 880 Hz beep, and shows at most one notification, and the page cancels the worker wait. If the page is hidden, the page stays quiet and the worker notifies, after skipping when `clients.matchAll` finds a visible window. Opening the page after the rest already ended settles the countdown to idle (`notified: true`) and does not alert again.
+- A reload mid-countdown restores `endAt` and posts one new worker start, which replaces any wait left from before the reload. The same ownership rule applies at the end, so the reload still produces one alert. An end time already in the past is reconciled to idle with no notification. A locked phone may delay the worker alert.
 
 ## Exercise
 
@@ -235,7 +235,7 @@ Every key is per browser. Reads tolerate missing or broken JSON. Legacy keys `wo
 | `workout-tracker-v2-stats` | `{ version: 2, days: { [dayId]: { loggedAt: string \| null, book } } }`. `book` is `{ [trimmedName]: { sets: { weight, reps }[] } }`. Names are the submitted spelling, not normalised keys. |
 | `workout-tracker-v2-drafts` | `{ sets: { [dayId]: { [cardId]: { weight, reps }[] } }, counts: { [dayId]: { [cardId]: number } } }`. Counts are integers 1–99. The key is removed when both maps are empty. |
 | `workout-tracker-custom-exercises` | `{ [normalisedName]: { name, muscles: string[], secondary: string[], cardio: boolean } }` |
-| `workout-tracker-rest` | `{ durationMs, endAt: number \| null, status: "idle" \| "running", notified }`. `durationMs` must be a preset or it resets to 90 s. |
+| `workout-tracker-rest` | `{ durationMs, endAt: number \| null, status: "idle" \| "running", notified }`. `durationMs` must be a preset or it resets to 90 s. `notified` is true once a finished countdown has been settled. |
 
 In-app events (not storage): `workout-custom-changed`, `workout-days-changed`.
 
