@@ -112,7 +112,7 @@ Figure regions: `DB_MUSCLE_REGIONS` in `src/muscles.ts`. Abdominals also paint o
 - **All** lists custom exercises, then the catalogue. **Custom** lists saved custom exercises only.
 - **Main muscle** matches only `exercise.primaryMuscles` on catalogue rows, or a custom exercise's main list (`muscles`). **Secondary muscle** matches `exercise.secondaryMuscles` on catalogue rows, or a custom exercise's `secondary` list. A custom row is hidden whenever Equipment is not All. Catalogue rows match `exercise.equipment` (empty string when the catalogue value is null).
 - With a query, rows are limited to `searchByName` hits in that source and then sorted by that ranking. With an empty query, source order is kept.
-- Opening a row pushes `exerciseDetail` on history and shows the write-up. Catalogue rows show level, equipment, category, primary and secondary muscles, figure, photo, and instructions. Custom rows show **Primary** and **Secondary** lines, the figure (main at primary opacity, secondary at the lighter opacity), and the muscle editor. **Add to** defaults to the current tracker day and calls `appendExerciseToDay`.
+- Opening a row pushes `exerciseDetail` on history and shows the write-up. Catalogue rows show level, equipment, category, primary and secondary muscles, figure, photo, and instructions. Custom rows show **Primary** and **Secondary** lines and the muscle editor. The editor diagram is the only figure on that page: main muscles at primary opacity, secondary muscles at the lighter opacity. **Add to** defaults to the current tracker day and calls `appendExerciseToDay`.
 - Catalogue detail shows **Heart & lungs** when `nameTrainsCardio`. Custom detail shows it when `cardio` is set. **Delete** then **Delete?** removes a stored custom exercise.
 
 ## Name search
@@ -150,7 +150,7 @@ Call sites: Exercise list (`universe` = the rows already chosen by List), tracke
 - `muscles` are the main muscles and `secondary` are the lighter ones. Both are unique. A muscle is never in both lists; a name that is in both stays main. Catalogue names stay in `CATALOGUE_MUSCLE_NAMES` order. Other stored strings are kept after those names, so nothing already saved is dropped. A stored entry with no `secondary` loads as main only. **Heart & lungs** is the `cardio` flag, not a muscle chip.
 - Each muscle chip, and each tappable diagram region (`Figure` `onPick`), cycles off → main → secondary → off. Main uses the pressed chip style and primary opacity. Secondary uses a softer accent chip and the lighter secondary opacity. A legend reads **Tap to cycle: main, secondary, off**.
 - **Same muscles as** copies that catalogue exercise's primary muscles into main and its secondary muscles into secondary. They are not merged into one list. Cardio is set when the catalogue category is `cardio`.
-- Home shading, the covered-muscle list, and the custom figure use both lists the same way catalogue primary and secondary do.
+- Home shading, the covered-muscle list, and the muscle editor diagram use both lists the same way catalogue primary and secondary do.
 - Saves dispatch `workout-custom-changed`. Home and Exercise listen and repaint.
 - Unmapped means: non-empty, not in the catalogue, and not in this map.
 

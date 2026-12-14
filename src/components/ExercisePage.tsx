@@ -22,7 +22,7 @@ import { searchByName, searchKey } from "../exerciseSearch";
 import { loadDays } from "../days";
 import { Figure } from "./Figure";
 import { MuscleEditor } from "./MuscleEditor";
-import { nameTrainsCardio, paintCustom, paintExercise } from "../muscles";
+import { nameTrainsCardio, paintExercise } from "../muscles";
 import { appendExerciseToDay, loadTrackerDay } from "../trackerStore";
 
 export interface ExerciseDetailRow {
@@ -432,9 +432,6 @@ function CustomDetail({
       <p>
         <strong>Secondary.</strong> {muscleLine(secondary)}
       </p>
-      <div className="ex-figure">
-        <Figure paint={paintCustom(muscles, secondary)} height={180} label={`${item.name} muscles`} />
-      </div>
       <MuscleEditor
         muscles={muscles}
         secondary={secondary}
